@@ -1,0 +1,54 @@
+[package]
+name = "longshot"
+version = "0.1.0"
+edition = "2021"
+license = "UNLICENSED"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "drand-witness"
+path = "tools/drand-witness.rs"
+required-features = ["drand-witness"]
+
+[features]
+no-entrypoint = []
+mainnet = []
+managed-wallet = []
+custom-panic = []
+direct-treasury = ["managed-wallet", "custom-panic", "dep:solana-define-syscall"]
+verifiable-wallet-seal = ["direct-treasury"]
+drand-proof-devnet = ["dep:sha2"]
+drand-verifier = ["dep:sha2", "dep:bls381-hash", "dep:solana-define-syscall"]
+drand-prepared = ["drand-verifier"]
+drand-settlement-devnet = ["drand-proof-devnet", "drand-verifier"]
+drand-settlement-mainnet = ["mainnet", "drand-prepared"]
+drand-scale-fixture = ["drand-settlement-devnet", "drand-prepared"]
+drand-witness = ["dep:bls381-hash"]
+integration-tests = ["dep:litesvm", "dep:openssl", "dep:solana-sdk"]
+
+[dependencies]
+base64 = { version = "=0.22.1", default-features = false, features = ["alloc"] }
+bls381-hash = { git = "https://github.com/crypt0miester/bls12-381-hash", rev = "e1b6e50fee3b1a9d73ac5863e012c5836655c57b", default-features = false, features = ["g2-ro"], optional = true }
+borsh = { version = "=1.5.7", features = ["derive"] }
+bs58 = { version = "=0.5.1", default-features = false }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sha2 = { version = "=0.10.9", default-features = false, optional = true }
+solana-instructions-sysvar = "=2.2.2"
+solana-define-syscall = { version = "=4.0.1", optional = true }
+solana-program = { version = "=2.2.1", default-features = false }
+solana-system-interface = { version = "=1.0.0", features = ["bincode"] }
+spl-associated-token-account-interface = "=1.0.0"
+spl-token = { version = "=8.0.0", features = ["no-entrypoint"] }
+litesvm = { version = "=0.6.1", optional = true }
+openssl = { version = "=0.10.82", optional = true }
+solana-sdk = { version = "=2.2.1", optional = true }
+
+[profile.release]
+opt-level = "z"
+codegen-units = 1
+
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_os, values("solana"))', 'cfg(feature, values("custom-heap", "custom-panic"))'] }
